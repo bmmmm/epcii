@@ -17,6 +17,11 @@ what to check.
   a reader that splits lines on Unicode separators would shift the fields of
   the payload. The web page turned broken input into U+FFFD and encoded it;
   the CLI already refused broken bytes as invalid UTF-8.
+- Remittance text and the note to the payer are trimmed of surrounding
+  whitespace like the name and the reference: `" x "` is encoded as `x`, a
+  value of only spaces or no-break spaces counts as empty, so `--ref X --text
+  " "` is accepted. A line break or tab at either end of these two fields is
+  now trimmed instead of refused; inside the value it is still refused.
 
 ## [0.3.0] - 2026-10-15
 

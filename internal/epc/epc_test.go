@@ -490,6 +490,64 @@ func TestPayloadReference(t *testing.T) {
 	}
 }
 
+// TestPayloadTrimsSurroundingWhitespace: reference, text and info are trimmed
+// like the name, before the length limits and the exclusivity rule, so a
+// pasted value with stray whitespace is neither counted against the limit nor
+// mistaken for a second remittance field.
+func TestPayloadTrimsSurroundingWhitespace(t *testing.T) {
+	base := Payment{Name: "X", IBAN: "DE02120300000000202051"}
+	// Field order is BCD/version/charset/SCT/bic/name/iban/amount/purpose/ref/text/info.
+	const refLine, textLine, infoLine = 9, 10, 11
+
+	fields := map[string]struct {
+		set   func(p *Payment, v string)
+		line  int
+		limit int
+	}{
+		"ref":  {func(p *Payment, v string) { p.Ref = v }, refLine, 35},
+		"text": {func(p *Payment, v string) { p.Text = v }, textLine, 140},
+		"info": {func(p *Payment, v string) { p.Info = v }, infoLine, 70},
+	}
+	for name, f := range fields {
+		longest := strings.Repeat("a", f.limit)
+		for _, tc := range []struct{ in, want string }{
+			{" x ", "x"},
+			{"\u00a0in voice\u202f", "in voice"},
+			{" " + longest + "\u00a0", longest},
+		} {
+			p := base
+			f.set(&p, tc.in)
+			payload, err := p.Payload()
+			if err != nil {
+				t.Errorf("%s %q: unexpected error: %v", name, tc.in, err)
+				continue
+			}
+			lines := strings.Split(payload, "\n")
+			if len(lines) != f.line+1 || lines[f.line] != tc.want {
+				t.Errorf("%s %q: payload %q, want %q as field %d", name, tc.in, payload, tc.want, f.line)
+			}
+		}
+
+		// Whitespace only is empty: the payload ends at the IBAN.
+		p := base
+		f.set(&p, " \u00a0")
+		payload, err := p.Payload()
+		if want := "BCD\n002\n1\nSCT\n\nX\nDE02120300000000202051"; err != nil || payload != want {
+			t.Errorf("whitespace-only %s: payload %q, %v; want %q", name, payload, err, want)
+		}
+	}
+
+	// A whitespace-only value does not trip the exclusivity rule.
+	for name, p := range map[string]Payment{
+		"ref with blank text": {Name: "X", IBAN: base.IBAN, Ref: "X", Text: " \u00a0"},
+		"blank ref with text": {Name: "X", IBAN: base.IBAN, Ref: "\u00a0", Text: "x"},
+	} {
+		if _, err := p.Payload(); err != nil {
+			t.Errorf("%s: unexpected error: %v", name, err)
+		}
+	}
+}
+
 // TestValidateBIC pins the ISO 9362 structure: four letters for the
 // institution, two for the country, then alphanumerics.
 func TestValidateBIC(t *testing.T) {

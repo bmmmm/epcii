@@ -74,8 +74,12 @@ func (p Payment) Payload() (string, error) {
 		}
 	}
 
+	// The free-text fields are trimmed like the name, before the limits and the
+	// exclusivity rule: a whitespace-only value is no value.
 	ref := strings.TrimSpace(p.Ref)
-	if ref != "" && p.Text != "" {
+	text := strings.TrimSpace(p.Text)
+	info := strings.TrimSpace(p.Info)
+	if ref != "" && text != "" {
 		return "", fmt.Errorf("structured reference and unstructured text are mutually exclusive")
 	}
 	// An ISO 11649 creditor reference ("RF" + two check digits) is normalized
@@ -98,10 +102,10 @@ func (p Payment) Payload() (string, error) {
 	if err := tooLong("structured reference", ref, 35); err != nil {
 		return "", err
 	}
-	if err := tooLong("remittance text", p.Text, 140); err != nil {
+	if err := tooLong("remittance text", text, 140); err != nil {
 		return "", err
 	}
-	if err := tooLong("beneficiary-to-originator info", p.Info, 70); err != nil {
+	if err := tooLong("beneficiary-to-originator info", info, 70); err != nil {
 		return "", err
 	}
 
@@ -113,14 +117,14 @@ func (p Payment) Payload() (string, error) {
 		{"version", "002"},
 		{"character set", "1"}, // 1 = UTF-8
 		{"identification", "SCT"},
-		{"BIC", bic},                               // AT-C002, optional in version 002 (EEA)
-		{"beneficiary name", name},                 // AT-E001
-		{"IBAN", iban},                             // AT-C001
-		{"amount", amount},                         // AT-T002, optional
-		{"purpose code", purpose},                  // AT-T007, optional
-		{"structured reference", ref},              // AT-T009 structured remittance (exclusive with text)
-		{"remittance text", p.Text},                // AT-T009 unstructured remittance
-		{"beneficiary-to-originator info", p.Info}, // the labels match tooLong's, so every error names a field the same way
+		{"BIC", bic},                             // AT-C002, optional in version 002 (EEA)
+		{"beneficiary name", name},               // AT-E001
+		{"IBAN", iban},                           // AT-C001
+		{"amount", amount},                       // AT-T002, optional
+		{"purpose code", purpose},                // AT-T007, optional
+		{"structured reference", ref},            // AT-T009 structured remittance (exclusive with text)
+		{"remittance text", text},                // AT-T009 unstructured remittance
+		{"beneficiary-to-originator info", info}, // the labels match tooLong's, so every error names a field the same way
 	}
 	values := make([]string, len(fields))
 	for i, f := range fields {
