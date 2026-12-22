@@ -124,13 +124,21 @@ func (p Payment) Payload() (string, error) {
 	}
 	values := make([]string, len(fields))
 	for i, f := range fields {
-		if strings.ContainsAny(f.value, "\r\n") {
+		// U+2028 and U+2029 are line and paragraph separators: a reader that
+		// splits lines on Unicode separators would shift the fields.
+		if strings.ContainsAny(f.value, "\r\n\u2028\u2029") {
 			return "", fmt.Errorf("%s contains a line break", f.name)
 		}
 		// The payload declares character set 1 (UTF-8); reject bytes that are
 		// not valid UTF-8 (e.g. Latin-1 argv from a mis-configured locale).
 		if !utf8.ValidString(f.value) {
 			return "", fmt.Errorf("%s is not valid UTF-8", f.name)
+		}
+		// U+FFFD is what a decoder writes in place of bytes it could not read.
+		// The web bridge produces it from broken input, so a value with it is
+		// text the user did not type.
+		if strings.ContainsRune(f.value, '\ufffd') {
+			return "", fmt.Errorf("%s contains the replacement character U+FFFD", f.name)
 		}
 		// Nothing invisible may enter a payment field. A control character
 		// (ESC above all) drives the terminal that displays the --details
@@ -174,7 +182,8 @@ func hasCombiningMarks(s string) bool {
 // invisibleRune returns the first control (Cc) or format (Cf) rune in s with
 // a description for the error message, or kind "" when there is none.
 // Whitespace other than CR/LF/TAB is not invisible in this sense: a no-break
-// space shows as a space and IBAN normalization strips it anyway.
+// space shows as a space and IBAN normalization strips it anyway. U+2028 and
+// U+2029 are whitespace too, but Payload refuses them as line breaks first.
 func invisibleRune(s string) (rune, string) {
 	for _, r := range s {
 		switch {
