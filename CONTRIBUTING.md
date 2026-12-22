@@ -52,7 +52,8 @@ differently — not the commits.
 
 - **stdout carries only the SVG.** Previews (`--term`), details
   (`--details`), and errors go to stderr; downstream tooling pipes stdout.
-- **Exit codes:** `0` success, `2` invalid input/usage, `1` I/O failure.
+- **Exit codes:** `0` success (including `-h`/`--help`, usage on stderr),
+  `2` invalid input/usage, `1` I/O failure.
 - **CLI flag names and semantics** — see the README table.
 - **Payload format:** EPC069-12 version 002, LF separators, UTF-8
   (charset field `1`), amounts with exactly two decimals, trailing empty

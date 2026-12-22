@@ -55,6 +55,26 @@ func TestRunMissingName(t *testing.T) {
 	}
 }
 
+// TestRunHelp: asking for help is not bad usage.
+func TestRunHelp(t *testing.T) {
+	for _, flagName := range []string{"-h", "--help", "-help"} {
+		code, out, errOut := runCLI(t, flagName)
+		if code != 0 {
+			t.Errorf("%s: exit %d, want 0", flagName, code)
+		}
+		if out != "" {
+			t.Errorf("%s: stdout must stay empty, got %q", flagName, out)
+		}
+		if !strings.Contains(errOut, "usage: epcii") {
+			t.Errorf("%s: usage missing from stderr: %q", flagName, errOut)
+		}
+	}
+	// Every other parse error keeps exit 2.
+	if code, _, _ := runCLI(t, "--no-such-flag"); code != 2 {
+		t.Errorf("unknown flag: exit %d, want 2", code)
+	}
+}
+
 func TestRunPositionalArgRejected(t *testing.T) {
 	// Classic mistake: --text hallo welt (missing quotes around the value).
 	code, _, errOut := runCLI(t, "--name", "X", "--iban", "DE02120300000000202051",

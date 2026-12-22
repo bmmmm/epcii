@@ -28,6 +28,8 @@ what to check.
 - A BIC is stripped of all whitespace like the IBAN, so one pasted with a
   no-break or narrow space is accepted. Before, only the ASCII space was
   removed and the others were refused.
+- `-h` and `--help` exit with `0` instead of `2`; the usage still goes to
+  stderr and stdout stays empty.
 
 ## [0.3.0] - 2026-10-15
 

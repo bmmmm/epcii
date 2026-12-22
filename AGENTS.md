@@ -33,7 +33,7 @@ go vet ./... && test -z "$(gofmt -l .)"  # must both pass before commit
   of `go.mod`), and only when the upstream pin or the payload rule changes
   — say which in the PR.
 - stdout must carry ONLY the SVG. Anything else (preview, details, errors)
-  goes to stderr. Exit codes: 0 ok, 2 bad input/usage, 1 I/O.
+  goes to stderr. Exit codes: 0 ok (also -h/--help), 2 bad input/usage, 1 I/O.
 - Payload questions are settled by the official EPC069-12 v3.1 PDF, not by
   generator websites. We deliberately emit two-decimal amounts and LF.
 - Some tests in `internal/epc` contain literal NBSP/narrow-space characters

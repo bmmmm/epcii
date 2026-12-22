@@ -77,6 +77,9 @@ func run(args []string, stdout, stderr io.Writer) int {
 	}
 
 	if err := fs.Parse(args); err != nil {
+		if errors.Is(err, flag.ErrHelp) {
+			return 0 // -h/--help: the usage is already on stderr
+		}
 		return 2
 	}
 
