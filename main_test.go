@@ -12,6 +12,7 @@ import (
 	"testing"
 
 	"github.com/bmmmm/epcii/internal/qr"
+	"github.com/bmmmm/epcii/internal/webapi"
 )
 
 func runCLI(t *testing.T, args ...string) (code int, stdout, stderr string) {
@@ -378,5 +379,79 @@ func TestRunVersionFlag(t *testing.T) {
 	code, out, errOut := runCLI(t, "--version")
 	if code != 0 || out != "v1.2.3\n" || errOut != "" {
 		t.Errorf("exit %d, stdout %q, stderr %q — want 0 and only the version line on stdout", code, out, errOut)
+	}
+}
+
+// TestCLIAndWebParity: the web version is the CLI. Hostile and edge inputs go
+// through run() and webapi.Generate(); both accept or both refuse, and what
+// both accept renders the same SVG.
+func TestCLIAndWebParity(t *testing.T) {
+	const iban = "DE02120300000000202051"
+	cases := map[string]struct {
+		in     webapi.Input
+		accept bool
+	}{
+		"valid, minimal": {webapi.Input{Name: "ACME GmbH", IBAN: iban}, true},
+		"valid, full": {webapi.Input{Name: "Erika Mustermann", IBAN: iban, BIC: "COBADEFFXXX",
+			Amount: "12,50", Purpose: "GDDS", Ref: "RF18539007547034", Info: "thanks"}, true},
+		"whitespace-only text":     {webapi.Input{Name: "X", IBAN: iban, Ref: "X", Text: " \u00a0"}, true},
+		"NBSP in BIC":              {webapi.Input{Name: "X", IBAN: iban, BIC: "COBA\u00a0DEFF"}, true},
+		"U+FFFD in name":           {webapi.Input{Name: "A\ufffdB", IBAN: iban}, false},
+		"U+2028 in text":           {webapi.Input{Name: "X", IBAN: iban, Text: "a\u2028b"}, false},
+		"combining-mark-only name": {webapi.Input{Name: "\u0301", IBAN: iban}, false},
+		"over-long name":           {webapi.Input{Name: strings.Repeat("a", 71), IBAN: iban}, false},
+		"bad IBAN checksum":        {webapi.Input{Name: "X", IBAN: "DE02120300000000202052"}, false},
+	}
+	for name, tc := range cases {
+		// The --flag=value form keeps every value literal.
+		code, out, errOut := runCLI(t,
+			"--name="+tc.in.Name, "--iban="+tc.in.IBAN, "--bic="+tc.in.BIC,
+			"--amount="+tc.in.Amount, "--purpose="+tc.in.Purpose, "--ref="+tc.in.Ref,
+			"--text="+tc.in.Text, "--info="+tc.in.Info)
+		web := webapi.Generate(tc.in)
+
+		wantCode := 2
+		if tc.accept {
+			wantCode = 0
+		}
+		if code != wantCode {
+			t.Errorf("%s: CLI exit %d, want %d, stderr %q", name, code, wantCode, errOut)
+		}
+		if accepted := web.Error == ""; accepted != tc.accept {
+			t.Errorf("%s: web accepted=%v, want %v, error %q", name, accepted, tc.accept, web.Error)
+		}
+		if out != web.SVG {
+			t.Errorf("%s: CLI stdout (%d bytes) differs from web SVG (%d bytes)", name, len(out), len(web.SVG))
+		}
+	}
+}
+
+type failingWriter struct{}
+
+func (failingWriter) Write([]byte) (int, error) { return 0, errors.New("stdout is gone") }
+
+// TestRunStdoutWriteFailure: a lost SVG is an I/O failure, exit 1.
+func TestRunStdoutWriteFailure(t *testing.T) {
+	var errOut bytes.Buffer
+	code := run([]string{"--name", "X", "--iban", "DE02120300000000202051"}, failingWriter{}, &errOut)
+	if code != 1 || !strings.Contains(errOut.String(), "stdout is gone") {
+		t.Errorf("exit %d, stderr %q — want 1 naming the write error", code, errOut.String())
+	}
+}
+
+// TestRunPreviewsLeaveStdoutUnchanged: --term and --details add to stderr
+// only; stdout is byte for byte the plain run's SVG.
+func TestRunPreviewsLeaveStdoutUnchanged(t *testing.T) {
+	args := []string{"--name", "ACME GmbH", "--iban", "DE02120300000000202051", "--amount", "1,37"}
+	code, plain, errOut := runCLI(t, args...)
+	if code != 0 {
+		t.Fatalf("exit %d, stderr: %s", code, errOut)
+	}
+	code, got, errOut := runCLI(t, append(args, "--term", "--details")...)
+	if code != 0 {
+		t.Fatalf("exit %d, stderr: %s", code, errOut)
+	}
+	if got != plain {
+		t.Errorf("stdout changed with --term --details: %d bytes, plain run %d bytes", len(got), len(plain))
 	}
 }
