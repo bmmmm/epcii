@@ -129,8 +129,12 @@ includes ESC, NUL and TAB, not only CR/LF) and format characters (`Cf`:
 bidi overrides, zero-width space and joiner, BOM) are rejected with the
 field and codepoint named. An ESC would drive the terminal that displays
 the `--details` view; a bidi override would make a beneficiary name read
-differently from how it is stored. Visible whitespace such as the no-break
-space stays legal.
+differently from how it is stored. The line and paragraph separators
+U+2028 and U+2029 are refused like CR and LF, because a reader that splits
+lines on Unicode separators would shift the fields, and the replacement
+character U+FFFD is refused with the field named, because a decoder writes
+it in place of input it could not read. Visible whitespace such as the
+no-break space stays legal.
 
 ## Issues and PRs
 

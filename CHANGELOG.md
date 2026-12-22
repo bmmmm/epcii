@@ -8,6 +8,16 @@ what to check.
 
 ## [Unreleased]
 
+### Changed
+
+- Every field refuses U+2028 (line separator) and U+2029 (paragraph
+  separator) as line breaks, and U+FFFD (replacement character) with an error
+  naming the field, e.g. `beneficiary name contains the replacement character
+  U+FFFD`. Before, `A\u2028B` as a beneficiary name was encoded as given, and
+  a reader that splits lines on Unicode separators would shift the fields of
+  the payload. The web page turned broken input into U+FFFD and encoded it;
+  the CLI already refused broken bytes as invalid UTF-8.
+
 ## [0.3.0] - 2026-10-15
 
 ### Added
