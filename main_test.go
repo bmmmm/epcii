@@ -369,9 +369,14 @@ func TestRunPNGUnwritablePath(t *testing.T) {
 	}
 }
 
+// TestRunVersionFlag pins the one non-SVG use of stdout: the version line.
 func TestRunVersionFlag(t *testing.T) {
-	code, out, _ := runCLI(t, "--version")
-	if code != 0 || strings.TrimSpace(out) == "" {
-		t.Errorf("exit %d, out %q", code, out)
+	restore := version
+	version = "v1.2.3"
+	t.Cleanup(func() { version = restore })
+
+	code, out, errOut := runCLI(t, "--version")
+	if code != 0 || out != "v1.2.3\n" || errOut != "" {
+		t.Errorf("exit %d, stdout %q, stderr %q — want 0 and only the version line on stdout", code, out, errOut)
 	}
 }

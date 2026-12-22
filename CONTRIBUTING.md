@@ -52,6 +52,7 @@ differently — not the commits.
 
 - **stdout carries only the SVG.** Previews (`--term`), details
   (`--details`), and errors go to stderr; downstream tooling pipes stdout.
+  The one exception is `--version`, which prints the version line there.
 - **Exit codes:** `0` success (including `-h`/`--help`, usage on stderr),
   `2` invalid input/usage, `1` I/O failure.
 - **CLI flag names and semantics** — see the README table.
