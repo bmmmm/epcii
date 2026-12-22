@@ -551,6 +551,12 @@ func TestPayloadRejectsInvisibleCharacters(t *testing.T) {
 		"zero-width joiner":      {Payment{Name: "A\u200dB", IBAN: iban}, "U+200D"},
 		"ESC in non-RF ref":      {Payment{Name: "X", IBAN: iban, Ref: "INV\x1b[2K"}, "structured reference contains a control character U+001B"},
 		"escape in purpose code": {Payment{Name: "X", IBAN: iban, Purpose: "A\x1bB"}, ""}, // rejected by the alphanumeric rule; any error will do
+		"U+2028 in name":         {Payment{Name: "A\u2028B", IBAN: iban}, "beneficiary name contains a line break"},
+		"U+2029 in name":         {Payment{Name: "A\u2029B", IBAN: iban}, "beneficiary name contains a line break"},
+		"U+2028 in remittance":   {Payment{Name: "X", IBAN: iban, Text: "invoice\u2028 42"}, "remittance text contains a line break"},
+		"U+2029 in remittance":   {Payment{Name: "X", IBAN: iban, Text: "invoice\u2029 42"}, "remittance text contains a line break"},
+		"U+FFFD in name":         {Payment{Name: "A\ufffdB", IBAN: iban}, "beneficiary name contains the replacement character U+FFFD"},
+		"U+FFFD in remittance":   {Payment{Name: "X", IBAN: iban, Text: "invoice\ufffd 42"}, "remittance text contains the replacement character U+FFFD"},
 	}
 	for name, tc := range cases {
 		payload, err := tc.p.Payload()

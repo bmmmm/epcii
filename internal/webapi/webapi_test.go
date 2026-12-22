@@ -49,6 +49,7 @@ func TestGenerateErrors(t *testing.T) {
 	}{
 		{"missing iban", Input{Name: "Test Persona"}, "iban"},
 		{"ref and text", Input{Name: "Test Persona", IBAN: testIBAN, Ref: "RF18539007547034", Text: "x"}, "ref"},
+		{"replacement character in name", Input{Name: "Test\ufffd Persona", IBAN: testIBAN}, "beneficiary name contains the replacement character u+fffd"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
