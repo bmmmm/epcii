@@ -569,6 +569,17 @@ func TestPayloadNameNeedsLetterOrDigit(t *testing.T) {
 	}
 }
 
+// TestPayloadStripsBICWhitespace: a BIC copied from a PDF carries the same
+// no-break and narrow spaces as an IBAN and is stripped the same way.
+func TestPayloadStripsBICWhitespace(t *testing.T) {
+	for _, bic := range []string{"COBA\u00a0DEFF", "\tCOBA DE\u202fFF\u00a0"} {
+		payload, err := Payment{Name: "X", IBAN: "DE02120300000000202051", BIC: bic}.Payload()
+		if want := "BCD\n002\n1\nSCT\nCOBADEFF\nX\nDE02120300000000202051"; err != nil || payload != want {
+			t.Errorf("BIC %q: payload %q, %v; want %q", bic, payload, err, want)
+		}
+	}
+}
+
 // TestValidateBIC pins the ISO 9362 structure: four letters for the
 // institution, two for the country, then alphanumerics.
 func TestValidateBIC(t *testing.T) {

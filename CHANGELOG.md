@@ -25,6 +25,9 @@ what to check.
 - A beneficiary name without any letter or digit, e.g. `-` or a lone
   combining accent, is refused with `beneficiary name must contain a letter or
   digit`. Before, it was encoded as given.
+- A BIC is stripped of all whitespace like the IBAN, so one pasted with a
+  no-break or narrow space is accepted. Before, only the ASCII space was
+  removed and the others were refused.
 
 ## [0.3.0] - 2026-10-15
 

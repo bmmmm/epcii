@@ -41,7 +41,7 @@ func (p Payment) Payload() (string, error) {
 		return "", err
 	}
 
-	bic, err := asciiUpper("BIC", strings.ReplaceAll(p.BIC, " ", ""))
+	bic, err := asciiUpper("BIC", stripSpace(p.BIC))
 	if err != nil {
 		return "", err
 	}
