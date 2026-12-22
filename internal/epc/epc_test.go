@@ -548,6 +548,27 @@ func TestPayloadTrimsSurroundingWhitespace(t *testing.T) {
 	}
 }
 
+// TestPayloadNameNeedsLetterOrDigit: a beneficiary name made only of marks,
+// variation selectors or punctuation names nobody, and the first two show as
+// nothing at all.
+func TestPayloadNameNeedsLetterOrDigit(t *testing.T) {
+	const iban = "DE02120300000000202051"
+	for _, name := range []string{"\u0301", "\ufe0f", "\u034f \u0301", "-", "&.()", "€"} {
+		payload, err := Payment{Name: name, IBAN: iban}.Payload()
+		if err == nil {
+			t.Errorf("name %q: accepted, payload %q", name, payload)
+		} else if !strings.Contains(err.Error(), "beneficiary name must contain a letter or digit") {
+			t.Errorf("name %q: wrong error: %v", name, err)
+		}
+	}
+	// One letter or digit of any script is enough.
+	for _, name := range []string{"X", "7", "- a -", "Ω", "李", "٣"} {
+		if _, err := (Payment{Name: name, IBAN: iban}).Payload(); err != nil {
+			t.Errorf("name %q: unexpected error: %v", name, err)
+		}
+	}
+}
+
 // TestValidateBIC pins the ISO 9362 structure: four letters for the
 // institution, two for the country, then alphanumerics.
 func TestValidateBIC(t *testing.T) {

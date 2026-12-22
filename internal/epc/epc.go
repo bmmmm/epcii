@@ -155,6 +155,12 @@ func (p Payment) Payload() (string, error) {
 		values[i] = f.value
 	}
 
+	// Combining marks, variation selectors and bare punctuation name nobody.
+	// Checked after the field gate, whose errors are more specific.
+	if strings.IndexFunc(name, isLetterOrDigit) < 0 {
+		return "", fmt.Errorf("beneficiary name must contain a letter or digit, got %q", name)
+	}
+
 	payload := strings.Join(trimTrailingEmpty(values), "\n")
 	if len(payload) > MaxPayloadBytes {
 		hint := ""
@@ -165,6 +171,8 @@ func (p Payment) Payload() (string, error) {
 	}
 	return payload, nil
 }
+
+func isLetterOrDigit(r rune) bool { return unicode.IsLetter(r) || unicode.IsDigit(r) }
 
 // combiningHint explains a character or byte overrun caused by decomposed
 // Unicode: text pasted from macOS surfaces often carries "u" plus a combining
