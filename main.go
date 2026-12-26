@@ -224,7 +224,7 @@ func writePNG(path string, matrix [][]bool) error {
 		os.Remove(name)
 		return err
 	}
-	if err := encodePNG(f, matrix, render.DefaultPNGScale); err != nil {
+	if err := encodePNG(f, matrix); err != nil {
 		f.Close()
 		return fail(err)
 	}

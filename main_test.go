@@ -304,7 +304,7 @@ func TestRunPNGFailedWriteKeepsExistingFile(t *testing.T) {
 	}
 
 	restore := encodePNG
-	encodePNG = func(io.Writer, [][]bool, int) error {
+	encodePNG = func(io.Writer, [][]bool) error {
 		return errors.New("encoder blew up mid-write")
 	}
 	t.Cleanup(func() { encodePNG = restore })

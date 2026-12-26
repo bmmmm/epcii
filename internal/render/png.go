@@ -12,12 +12,10 @@ import (
 // => 616 px at most.
 const DefaultPNGScale = 8
 
-// PNG renders the module matrix as a PNG with the given pixels-per-module
-// scale, including the quiet zone.
-func PNG(w io.Writer, modules [][]bool, scale int) error {
-	if scale < 1 {
-		scale = 1
-	}
+// PNG renders the module matrix as a PNG at DefaultPNGScale, including the
+// quiet zone.
+func PNG(w io.Writer, modules [][]bool) error {
+	const scale = DefaultPNGScale
 	n := len(modules)
 	total := (n + 2*QuietZone) * scale
 	img := image.NewGray(image.Rect(0, 0, total, total))

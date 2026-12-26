@@ -26,7 +26,7 @@ func encode(t *testing.T) *qr.Code {
 
 func TestPNGRoundTrip(t *testing.T) {
 	var buf bytes.Buffer
-	if err := PNG(&buf, encode(t).Matrix(), 8); err != nil {
+	if err := PNG(&buf, encode(t).Matrix()); err != nil {
 		t.Fatal(err)
 	}
 	img, err := png.Decode(&buf)

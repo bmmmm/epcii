@@ -44,7 +44,7 @@ func Generate(in Input) Output {
 	}
 	matrix := code.Matrix()
 	var png bytes.Buffer
-	if err := render.PNG(&png, matrix, render.DefaultPNGScale); err != nil {
+	if err := render.PNG(&png, matrix); err != nil {
 		return Output{Error: err.Error()}
 	}
 	return Output{
