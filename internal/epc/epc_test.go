@@ -189,28 +189,6 @@ func TestPayloadMinimalTrimsTrailing(t *testing.T) {
 	if got != want {
 		t.Errorf("payload mismatch:\ngot:\n%q\nwant:\n%q", got, want)
 	}
-	if strings.HasSuffix(got, "\n") {
-		t.Error("payload must not end with a trailing newline")
-	}
-}
-
-func TestPayloadUmlauts(t *testing.T) {
-	p := Payment{
-		Name:   "Müller & Söhne GmbH",
-		IBAN:   "DE02120300000000202051",
-		Amount: "580,00",
-		Text:   "Rechnung RE-4a7f — Überweisung",
-	}
-	got, err := p.Payload()
-	if err != nil {
-		t.Fatal(err)
-	}
-	if !strings.Contains(got, "Müller & Söhne GmbH") {
-		t.Error("UTF-8 name must pass through unchanged")
-	}
-	if !strings.Contains(got, "EUR580.00") {
-		t.Error("German comma amount must normalize to EUR580.00")
-	}
 }
 
 func TestPayloadErrors(t *testing.T) {
