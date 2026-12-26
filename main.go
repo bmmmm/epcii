@@ -13,13 +13,13 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
-	"runtime/debug"
 	"strings"
 	"unicode"
 
 	"github.com/bmmmm/epcii/internal/epc"
 	"github.com/bmmmm/epcii/internal/qr"
 	"github.com/bmmmm/epcii/internal/render"
+	appversion "github.com/bmmmm/epcii/internal/version"
 )
 
 var version = "dev"
@@ -84,7 +84,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 	}
 
 	if showVersion {
-		fmt.Fprintln(stdout, versionString())
+		fmt.Fprintln(stdout, appversion.Resolve(version))
 		return 0
 	}
 	if fs.NArg() > 0 {
@@ -249,20 +249,4 @@ func randomSuffix() string {
 	var b [8]byte
 	rand.Read(b[:])
 	return hex.EncodeToString(b[:])
-}
-
-// versionString reports the release version. An -ldflags override wins;
-// otherwise the module version from the build info is used, which is the
-// requested version for `go install module@version` and a VCS-stamped
-// pseudo-version (e.g. v0.1.1-0.20260903003039-c6c6eb0bb191) for a plain
-// `go build` inside a git checkout. Only builds without VCS information —
-// `-buildvcs=false`, or a source archive without .git — report "dev".
-func versionString() string {
-	if version != "dev" {
-		return version
-	}
-	if bi, ok := debug.ReadBuildInfo(); ok && bi.Main.Version != "" && bi.Main.Version != "(devel)" {
-		return bi.Main.Version
-	}
-	return version
 }

@@ -6,9 +6,9 @@
 package main
 
 import (
-	"runtime/debug"
 	"syscall/js"
 
+	appversion "github.com/bmmmm/epcii/internal/version"
 	"github.com/bmmmm/epcii/internal/webapi"
 )
 
@@ -46,22 +46,10 @@ func generate(_ js.Value, args []js.Value) any {
 	return js.ValueOf(res)
 }
 
-// versionString mirrors main.go: an -ldflags override wins, then the module
-// version from the build info, then "dev".
-func versionString() string {
-	if version != "dev" {
-		return version
-	}
-	if bi, ok := debug.ReadBuildInfo(); ok && bi.Main.Version != "" && bi.Main.Version != "(devel)" {
-		return bi.Main.Version
-	}
-	return version
-}
-
 func main() {
 	js.Global().Set("epcii", js.ValueOf(map[string]any{
 		"generate": js.FuncOf(generate),
-		"version":  versionString(),
+		"version":  appversion.Resolve(version),
 	}))
 	select {}
 }
