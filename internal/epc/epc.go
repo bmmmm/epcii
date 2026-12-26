@@ -68,10 +68,8 @@ func (p Payment) Payload() (string, error) {
 	if len(purpose) > 4 {
 		return "", fmt.Errorf("purpose code must be at most 4 characters, got %q", purpose)
 	}
-	for _, r := range purpose {
-		if (r < 'A' || r > 'Z') && (r < '0' || r > '9') {
-			return "", fmt.Errorf("purpose code must be alphanumeric, got %q", purpose)
-		}
+	if !isUpperAlnum(purpose) {
+		return "", fmt.Errorf("purpose code must be alphanumeric, got %q", purpose)
 	}
 
 	// The free-text fields are trimmed like the name, before the limits and the
