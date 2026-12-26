@@ -45,7 +45,10 @@ const go = new globalThis.Go();
 const { instance } = await WebAssembly.instantiate(readFileSync(join(dist, 'epcii.wasm')), go.importObject);
 go.run(instance); // never resolves: main blocks in select{}
 for (let i = 0; i < 100 && !globalThis.epcii; i++) await new Promise((r) => setTimeout(r, 10));
-if (!globalThis.epcii) fail('globalThis.epcii was not registered by the wasm module');
+if (!globalThis.epcii) {
+  console.error('FAIL: globalThis.epcii was not registered by the wasm module');
+  process.exit(1); // every check below needs it
+}
 
 // --- compare
 let failures = 0;
@@ -137,6 +140,17 @@ for (const name of ['index.html', 'app.js', 'style.css']) {
     if (bad.length) fail('web/index.html CSP: ' + bad.join('; '));
     else console.log('ok   web/index.html CSP pins ' + required.map(([k]) => k).join(', '));
   }
+}
+
+// epc.go accepts 1 to 4 letters or digits, so every purpose placeholder has
+// to state 4 as an upper bound, not as the required length.
+{
+  const src = ['app.js', 'index.html'].map((n) => readFileSync(join(root, 'web', n), 'utf8')).join('\n');
+  const hints = [...src.matchAll(/(?:purpose_ph: '|placeholder=")([^'"]*SALA[^'"]*)/g)].map((m) => m[1]);
+  const wrong = hints.filter((h) => !/up to 4|bis zu 4/.test(h));
+  if (hints.length !== 3) fail(`expected 3 purpose placeholders, found ${hints.length}`);
+  else if (wrong.length) fail(`purpose placeholder states a fixed length: ${wrong.join(' | ')}`);
+  else console.log('ok   purpose placeholders state 4 as the upper bound');
 }
 
 // Everything a share carries must describe one and the same payment. The
